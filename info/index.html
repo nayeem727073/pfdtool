@@ -1,0 +1,1396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PFD-TOOL</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-bg: #0a0a0a;
+            --secondary-bg: #1a1a1a;
+            --card-bg: #121212;
+            --tertiary-bg: #495057;
+            --text-primary: #ffffff;
+            --text-secondary: #a0a0a0;
+            --accent: #4a4a4a;
+            --accent-light: #6a6a6a;
+            --border: rgba(255, 255, 255, 0.1);
+            --success: #4caf50;
+            --error: #f44336;
+            --info: #2196f3;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--primary-bg);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            padding: 1.5rem 2rem;
+            background: linear-gradient(to right, var(--secondary-bg), rgba(26, 26, 26, 0.7));
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .header-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .logo i {
+            color: var(--info);
+            font-size: 1.8rem;
+        }
+
+        .logo span {
+            background: linear-gradient(to right, var(--text-primary), var(--info));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        nav ul {
+            display: flex;
+            list-style: none;
+            gap: 2rem;
+        }
+
+        nav a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-weight: 500;
+            transition: color 0.3s;
+        }
+
+        nav a:hover {
+            color: var(--text-primary);
+        }
+
+        main {
+            flex: 1;
+            padding: 3rem 2rem;
+            max-width: 1400px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .hero {
+            text-align: center;
+            margin-bottom: 4rem;
+        }
+
+        .hero h1 {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            background: linear-gradient(to right, var(--text-primary), var(--info));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .hero p {
+            font-size: 1.2rem;
+            color: var(--text-secondary);
+            max-width: 700px;
+            margin: 0 auto;
+        }
+
+        .function-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin-bottom: 3rem;
+            flex-wrap: wrap;
+        }
+
+        .function-btn {
+            padding: 1rem 2rem;
+            background: var(--tertiary-bg);
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            color: var(--text-primary);
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .function-btn:hover {
+            background: var(--accent-light);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 255, 255, 0.1);
+        }
+
+        .function-btn.active {
+            background: var(--info);
+            border-color: var(--info);
+        }
+
+        .tool-section {
+            display: none;
+            animation: fadeIn 0.5s;
+        }
+
+        .tool-section.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .tools-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 2rem;
+            margin-bottom: 3rem;
+        }
+
+        .tool-card {
+            background-color: var(--card-bg);
+            border-radius: 16px;
+            padding: 2rem;
+            border: 1px solid var(--border);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            transition: transform 0.3s;
+        }
+
+        .tool-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .tool-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .tool-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, var(--secondary-bg), rgba(33, 150, 243, 0.1));
+        }
+
+        .tool-icon i {
+            font-size: 1.5rem;
+            color: var(--info);
+        }
+
+        .tool-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        .input-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .input-wrapper {
+            position: relative;
+            display: flex;
+        }
+
+        .country-code-select {
+            padding: 0 1rem;
+            background-color: var(--secondary-bg);
+            border: 1px solid var(--border);
+            border-right: none;
+            border-radius: 8px 0 0 8px;
+            color: var(--text-primary);
+            font-size: 1rem;
+            min-width: 120px;
+        }
+
+        .input-wrapper input {
+            flex: 1;
+            padding: 1rem;
+            background-color: var(--secondary-bg);
+            border: 1px solid var(--border);
+            border-radius: 0 8px 8px 0;
+            color: var(--text-primary);
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+
+        .input-wrapper input:focus {
+            outline: none;
+            border-color: var(--info);
+        }
+
+        .btn {
+            background: linear-gradient(to right, var(--tertiary-bg), var(--accent-light));
+            color: var(--text-primary);
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 255, 255, 0.1);
+        }
+
+        .result-container {
+            margin-top: 1.5rem;
+            padding: 1.5rem;
+            background-color: var(--secondary-bg);
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            min-height: 150px;
+        }
+
+        .result-item {
+            display: flex;
+            margin-bottom: 1rem;
+        }
+
+        .result-label {
+            font-weight: 600;
+            width: 120px;
+            color: var(--text-secondary);
+        }
+
+        .result-value {
+            flex: 1;
+            color: var(--text-primary);
+        }
+
+        #map {
+            height: 400px;
+            width: 100%;
+            border-radius: 8px;
+            margin-top: 1.5rem;
+            filter: grayscale(100%) invert(1);
+            border: 1px solid var(--border);
+        }
+
+        .qr-code-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-top: 1.5rem;
+        }
+
+        #qr-code {
+            background-color: white;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-top: 1rem;
+        }
+
+        .device-info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        .device-info-card {
+            background-color: var(--tertiary-bg);
+            padding: 1rem;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+
+        .device-info-title {
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .device-info-value {
+            color: var(--text-primary);
+        }
+
+        /* AI Chat Styles */
+        .chat-container {
+            display: flex;
+            height: 600px;
+            background-color: var(--card-bg);
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            overflow: hidden;
+        }
+
+        .chat-sidebar {
+            width: 300px;
+            background-color: var(--secondary-bg);
+            border-right: 1px solid var(--border);
+            padding: 1.5rem;
+            overflow-y: auto;
+        }
+
+        .chat-main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chat-header {
+            padding: 1.5rem;
+            background-color: var(--tertiary-bg);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .ai-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--info), var(--accent-light));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .ai-avatar i {
+            color: var(--text-primary);
+            font-size: 1.2rem;
+        }
+
+        .chat-status {
+            flex: 1;
+        }
+
+        .chat-status h3 {
+            font-size: 1.1rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .chat-status p {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: var(--success);
+            margin-right: 0.5rem;
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 1.5rem;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .message {
+            max-width: 70%;
+            padding: 1rem;
+            border-radius: 12px;
+            animation: messageSlide 0.3s;
+        }
+
+        @keyframes messageSlide {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message.user {
+            align-self: flex-end;
+            background-color: var(--info);
+            color: white;
+        }
+
+        .message.ai {
+            align-self: flex-start;
+            background-color: var(--tertiary-bg);
+            color: var(--text-primary);
+        }
+
+        .message-time {
+            font-size: 0.75rem;
+            opacity: 0.7;
+            margin-top: 0.5rem;
+        }
+
+        .chat-input-container {
+            padding: 1.5rem;
+            background-color: var(--secondary-bg);
+            border-top: 1px solid var(--border);
+            display: flex;
+            gap: 1rem;
+        }
+
+        .chat-input {
+            flex: 1;
+            padding: 0.75rem 1rem;
+            background-color: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-size: 1rem;
+            resize: none;
+        }
+
+        .chat-input:focus {
+            outline: none;
+            border-color: var(--info);
+        }
+
+        .chat-send-btn {
+            padding: 0.75rem 1.5rem;
+            background-color: var(--info);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        .chat-send-btn:hover {
+            background-color: var(--accent-light);
+        }
+
+        .chat-send-btn:disabled {
+            background-color: var(--accent);
+            cursor: not-allowed;
+        }
+
+        .typing-indicator {
+            display: none;
+            align-items: center;
+            gap: 0.25rem;
+            padding: 1rem;
+        }
+
+        .typing-indicator.active {
+            display: flex;
+        }
+
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: var(--text-secondary);
+            animation: typing 1.4s infinite;
+        }
+
+        .typing-dot:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .typing-dot:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes typing {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-10px); }
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 1rem 1.5rem;
+            border-radius: 8px;
+            background-color: var(--card-bg);
+            border: 1px solid var(--border);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            transform: translateX(120%);
+            transition: transform 0.3s ease-out;
+            z-index: 1000;
+        }
+
+        .notification.show {
+            transform: translateX(0);
+        }
+
+        .notification.success {
+            border-left: 3px solid var(--success);
+        }
+
+        .notification.error {
+            border-left: 3px solid var(--error);
+        }
+
+        .notification.info {
+            border-left: 3px solid var(--info);
+        }
+
+        footer {
+            padding: 2rem;
+            background-color: var(--secondary-bg);
+            border-top: 1px solid var(--border);
+            text-align: center;
+            color: var(--text-secondary);
+        }
+
+        @media (max-width: 768px) {
+            .tools-container {
+                grid-template-columns: 1fr;
+            }
+
+            .hero h1 {
+                font-size: 2rem;
+            }
+
+            nav ul {
+                gap: 1rem;
+            }
+
+            .header-content {
+                flex-direction: column;
+                gap: 1rem;
+            }
+
+            .function-buttons {
+                justify-content: flex-start;
+                overflow-x: auto;
+                padding-bottom: 0.5rem;
+            }
+
+            .chat-container {
+                flex-direction: column;
+                height: 500px;
+            }
+
+            .chat-sidebar {
+                width: 100%;
+                border-right: none;
+                border-bottom: 1px solid var(--border);
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="header-content">
+            <div class="logo">
+                <i class="fas fa-rocket"></i>
+                <span>PFD-TOOL</span>
+            </div>
+            <nav>
+                <ul>
+                    <li><a href="#">Home</a></li>
+                    <li><a href="https://hushed-olive-6vigxslhwv.edgeone.app/">About</a></li>
+                    <li><a href="#">API</a></li>
+                    <li><a href="#">Contact</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        <section class="hero">
+            <h1>PFD-TOOL</h1>
+            <p>Powerful tools for IP tracking, phone lookup, QR generation, device info, and AI assistance.</p>
+        </section>
+
+        <div class="function-buttons">
+            <button class="function-btn active" data-section="ip-tracking">
+                <i class="fas fa-map-marker-alt"></i>
+                IP Tracking
+            </button>
+            <button class="function-btn" data-section="phone-lookup">
+                <i class="fas fa-phone"></i>
+                Phone Lookup
+            </button>
+            <button class="function-btn" data-section="qr-generator">
+                <i class="fas fa-qrcode"></i>
+                QR Generator
+            </button>
+            <button class="function-btn" data-section="device-info">
+                <i class="fas fa-desktop"></i>
+                Device Info
+            </button>
+            <button class="function-btn" data-section="ai-chat">
+                <i class="fas fa-robot"></i>
+                AI Chat
+            </button>
+        </div>
+
+        <!-- IP Tracking Section -->
+        <section id="ip-tracking" class="tool-section active">
+            <div class="tools-container">
+                <div class="tool-card">
+                    <div class="tool-header">
+                        <div class="tool-icon">
+                            <i class="fas fa-map-marker-alt"></i>
+                        </div>
+                        <h2 class="tool-title">IP Geolocation</h2>
+                    </div>
+                    <div class="input-group">
+                        <label for="ip-input">Enter IP Address</label>
+                        <div class="input-wrapper">
+                            <input type="text" id="ip-input" placeholder="e.g. 8.8.8.8 or leave empty for your IP">
+                        </div>
+                    </div>
+                    <button class="btn" id="ip-lookup-btn">
+                        <i class="fas fa-search"></i>
+                        Lookup Location
+                    </button>
+                    <div class="result-container" id="ip-result">
+                        <p style="color: var(--text-secondary); text-align: center;">Results will appear here</p>
+                    </div>
+                </div>
+
+                <div class="tool-card">
+                    <div class="tool-header">
+                        <div class="tool-icon">
+                            <i class="fas fa-globe"></i>
+                        </div>
+                        <h2 class="tool-title">Live Map</h2>
+                    </div>
+                    <div id="map"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Phone Lookup Section -->
+        <section id="phone-lookup" class="tool-section">
+            <div class="tools-container">
+                <div class="tool-card">
+                    <div class="tool-header">
+                        <div class="tool-icon">
+                            <i class="fas fa-phone"></i>
+                        </div>
+                        <h2 class="tool-title">Phone Number Info</h2>
+                    </div>
+                    <div class="input-group">
+                        <label for="phone-input">Enter Phone Number</label>
+                        <div class="input-wrapper">
+                            <select class="country-code-select" id="country-code">
+                                <option value="+1">+1 (US/CA)</option>
+                                <option value="+44">+44 (UK)</option>
+                                <option value="+91">+91 (IN)</option>
+                                <option value="+86">+86 (CN)</option>
+                                <option value="+81">+81 (JP)</option>
+                                <option value="+49">+49 (DE)</option>
+                                <option value="+33">+33 (FR)</option>
+                                <option value="+61">+61 (AU)</option>
+                                <option value="+55">+55 (BR)</option>
+                                <option value="+7">+7 (RU)</option>
+                            </select>
+                            <input type="text" id="phone-input" placeholder="1234567890">
+                        </div>
+                    </div>
+                    <button class="btn" id="phone-lookup-btn">
+                        <i class="fas fa-search"></i>
+                        Get Info
+                    </button>
+                    <div class="result-container" id="phone-result">
+                        <p style="color: var(--text-secondary); text-align: center;">Results will appear here</p>
+                    </div>
+                </div>
+
+                <div class="tool-card">
+                    <div class="tool-header">
+                        <div class="tool-icon">
+                            <i class="fas fa-info-circle"></i>
+                        </div>
+                        <h2 class="tool-title">Phone Statistics</h2>
+                    </div>
+                    <div class="result-container">
+                        <div class="result-item">
+                            <div class="result-label">Total Lookups:</div>
+                            <div class="result-value" id="phone-lookups">0</div>
+                        </div>
+                        <div class="result-item">
+                            <div class="result-label">Countries:</div>
+                            <div class="result-value" id="phone-countries">0</div>
+                        </div>
+                        <div class="result-item">
+                            <div class="result-label">Carriers:</div>
+                            <div class="result-value" id="phone-carriers">0</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- QR Generator Section -->
+        <section id="qr-generator" class="tool-section">
+            <div class="tools-container">
+                <div class="tool-card">
+                    <div class="tool-header">
+                        <div class="tool-icon">
+                            <i class="fas fa-qrcode"></i>
+                        </div>
+                        <h2 class="tool-title">QR Code Generator</h2>
+                    </div>
+                    <div class="input-group">
+                        <label for="qr-input">Enter Text or URL</label>
+                        <div class="input-wrapper">
+                            <input type="text" id="qr-input" placeholder="https://example.com or any text">
+                        </div>
+                    </div>
+                    <button class="btn" id="generate-qr-btn">
+                        <i class="fas fa-magic"></i>
+                        Generate QR Code
+                    </button>
+                    <div class="qr-code-container">
+                        <div id="qr-code"></div>
+                    </div>
+                </div>
+
+                <div class="tool-card">
+                    <div class="tool-header">
+                        <div class="tool-icon">
+                            <i class="fas fa-chart-bar"></i>
+                        </div>
+                        <h2 class="tool-title">QR Statistics</h2>
+                    </div>
+                    <div class="result-container">
+                        <div class="result-item">
+                            <div class="result-label">Total Generated:</div>
+                            <div class="result-value" id="qr-generated">0</div>
+                        </div>
+                        <div class="result-item">
+                            <div class="result-label">Last Type:</div>
+                            <div class="result-value" id="qr-last-type">None</div>
+                        </div>
+                        <div class="result-item">
+                            <div class="result-label">Characters:</div>
+                            <div class="result-value" id="qr-characters">0</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Device Info Section -->
+        <section id="device-info" class="tool-section">
+            <div class="tool-card" style="grid-column: 1 / -1;">
+                <div class="tool-header">
+                    <div class="tool-icon">
+                        <i class="fas fa-desktop"></i>
+                    </div>
+                    <h2 class="tool-title">Device Information</h2>
+                </div>
+                <button class="btn" id="get-device-info-btn">
+                    <i class="fas fa-sync"></i>
+                    Get Device Info
+                </button>
+                <div class="device-info-grid" id="device-info-grid">
+                    <!-- Device info will be populated here -->
+                </div>
+            </div>
+        </section>
+
+        <!-- AI Chat Section -->
+        <section id="ai-chat" class="tool-section">
+            <div class="chat-container">
+                <div class="chat-sidebar">
+                    <h3 style="margin-bottom: 1rem;">Quick Actions</h3>
+                    <button class="btn" style="width: 100%; margin-bottom: 0.5rem;" onclick="sendQuickMessage('Help me with IP tracking')">
+                        <i class="fas fa-map-marker-alt"></i>
+                        IP Tracking Help
+                    </button>
+                    <button class="btn" style="width: 100%; margin-bottom: 0.5rem;" onclick="sendQuickMessage('Explain phone lookup')">
+                        <i class="fas fa-phone"></i>
+                        Phone Lookup Info
+                    </button>
+                    <button class="btn" style="width: 100%; margin-bottom: 0.5rem;" onclick="sendQuickMessage('QR code best practices')">
+                        <i class="fas fa-qrcode"></i>
+                        QR Code Tips
+                    </button>
+                    <button class="btn" style="width: 100%; margin-bottom: 0.5rem;" onclick="sendQuickMessage('Device security tips')">
+                        <i class="fas fa-shield-alt"></i>
+                        Security Tips
+                    </button>
+                    <button class="btn" style="width: 100%;" onclick="clearChat()">
+                        <i class="fas fa-trash"></i>
+                        Clear Chat
+                    </button>
+                </div>
+                <div class="chat-main">
+                    <div class="chat-header">
+                        <div class="ai-avatar">
+                            <i class="fas fa-robot"></i>
+                        </div>
+                        <div class="chat-status">
+                            <h3>AI Assistant</h3>
+                            <p><span class="status-indicator"></span>Online • Ready to help</p>
+                        </div>
+                    </div>
+                    <div class="chat-messages" id="chat-messages">
+                        <div class="message ai">
+                            <div>Hello! I'm your AI assistant. I can help you with:</div>
+                            <div>• IP tracking and geolocation</div>
+                            <div>• Phone number lookup</div>
+                            <div>• QR code generation</div>
+                            <div>• Device information</div>
+                            <div>• Security tips and best practices</div>
+                            <div class="message-time">Just now</div>
+                        </div>
+                    </div>
+                    <div class="typing-indicator" id="typing-indicator">
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                    </div>
+                    <div class="chat-input-container">
+                        <textarea class="chat-input" id="chat-input" placeholder="Type your message..." rows="1"></textarea>
+                        <button class="chat-send-btn" id="chat-send-btn">
+                            <i class="fas fa-paper-plane"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <p>&copy; 2023 TracePoint Pro. Advanced intelligence tools with AI assistance.</p>
+    </footer>
+
+    <div class="notification" id="notification">
+        <div id="notification-message"></div>
+    </div>
+
+    <!-- External Libraries -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+        // Global variables
+        let map;
+        let marker;
+        let phoneLookups = 0;
+        let phoneCountries = new Set();
+        let phoneCarriers = new Set();
+        let qrGenerated = 0;
+
+        // AI Chat variables
+        const aiResponses = {
+            'ip tracking': 'IP tracking allows you to find the geographical location of an IP address. It can provide information like country, region, city, ISP, and more. This is useful for security analysis, content personalization, and fraud detection.',
+            'phone lookup': 'Phone number lookup provides information about a phone number including the country, carrier, line type (mobile/landline), and validity. This helps in verifying contacts and preventing spam.',
+            'qr code': 'QR codes are two-dimensional barcodes that store information. They can contain URLs, text, contact info, and more. Best practices include: testing the QR code, ensuring high contrast, and placing it in easily accessible locations.',
+            'device info': 'Device information includes details about your browser, operating system, screen resolution, and connection. This information is useful for debugging, analytics, and optimizing user experience.',
+            'security': 'Security tips: Use strong, unique passwords. Enable two-factor authentication. Keep software updated. Be cautious with public Wi-Fi. Regularly backup your data. Use a VPN when necessary.',
+            'default': 'I can help you with IP tracking, phone lookup, QR codes, device information, and security tips. What would you like to know more about?'
+        };
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialize map
+            initMap();
+            
+            // Setup event listeners
+            setupEventListeners();
+        });
+
+        // Initialize map
+        function initMap() {
+            map = L.map('map').setView([40.7128, -74.0060], 2);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            }).addTo(map);
+        }
+
+        // Setup event listeners
+        function setupEventListeners() {
+            // Function buttons
+            document.querySelectorAll('.function-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const section = btn.getAttribute('data-section');
+                    switchSection(section);
+                });
+            });
+            
+            // IP lookup button
+            document.getElementById('ip-lookup-btn').addEventListener('click', performIPLookup);
+            
+            // Phone lookup button
+            document.getElementById('phone-lookup-btn').addEventListener('click', performPhoneLookup);
+            
+            // Generate QR code button
+            document.getElementById('generate-qr-btn').addEventListener('click', generateQRCode);
+            
+            // Get device info button
+            document.getElementById('get-device-info-btn').addEventListener('click', getDeviceInfo);
+            
+            // Chat functionality
+            const chatInput = document.getElementById('chat-input');
+            const chatSendBtn = document.getElementById('chat-send-btn');
+            
+            chatSendBtn.addEventListener('click', sendMessage);
+            chatInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    sendMessage();
+                }
+            });
+            
+            // Auto-resize textarea
+            chatInput.addEventListener('input', () => {
+                chatInput.style.height = 'auto';
+                chatInput.style.height = chatInput.scrollHeight + 'px';
+            });
+        }
+
+        // Switch between sections
+        function switchSection(sectionId) {
+            // Update buttons
+            document.querySelectorAll('.function-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            document.querySelector(`[data-section="${sectionId}"]`).classList.add('active');
+            
+            // Update sections
+            document.querySelectorAll('.tool-section').forEach(section => {
+                section.classList.remove('active');
+            });
+            document.getElementById(sectionId).classList.add('active');
+            
+            // Initialize map when IP tracking is selected
+            if (sectionId === 'ip-tracking') {
+                setTimeout(() => map.invalidateSize(), 100);
+            }
+        }
+
+        // FIXED: Perform IP lookup using ip-api.com (works from browser)
+        async function performIPLookup() {
+            const ipInput = document.getElementById('ip-input').value.trim();
+            const resultContainer = document.getElementById('ip-result');
+            
+            // Show loading state
+            resultContainer.innerHTML = '<p style="color: var(--text-secondary); text-align: center;">Looking up IP information...</p>';
+            
+            try {
+                // Use ip-api.com with HTTP (works from browser without CORS issues)
+                const apiUrl = ipInput ? 
+                    `http://ip-api.com/json/${ipInput}` : 
+                    'http://ip-api.com/json/';
+                
+                const response = await fetch(apiUrl);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+                
+                const data = await response.json();
+                
+                // Check if the response has valid data
+                if (data.status === 'fail') {
+                    throw new Error(data.message || 'Invalid IP address');
+                }
+                
+                // Display the results
+                resultContainer.innerHTML = `
+                    <div class="result-item">
+                        <div class="result-label">IP Address:</div>
+                        <div class="result-value">${data.query}</div>
+                    </div>
+                    <div class="result-item">
+                        <div class="result-label">Country:</div>
+                        <div class="result-value">${data.country || 'N/A'} (${data.countryCode || 'N/A'})</div>
+                    </div>
+                    <div class="result-item">
+                        <div class="result-label">Region:</div>
+                        <div class="result-value">${data.regionName || 'N/A'}</div>
+                    </div>
+                    <div class="result-item">
+                        <div class="result-label">City:</div>
+                        <div class="result-value">${data.city || 'N/A'}</div>
+                    </div>
+                    <div class="result-item">
+                        <div class="result-label">Postal Code:</div>
+                        <div class="result-value">${data.zip || 'N/A'}</div>
+                    </div>
+                    <div class="result-item">
+                        <div class="result-label">Latitude:</div>
+                        <div class="result-value">${data.lat || 'N/A'}</div>
+                    </div>
+                    <div class="result-item">
+                        <div class="result-label">Longitude:</div>
+                        <div class="result-value">${data.lon || 'N/A'}</div>
+                    </div>
+                    <div class="result-item">
+                        <div class="result-label">ISP:</div>
+                        <div class="result-value">${data.isp || 'N/A'}</div>
+                    </div>
+                    <div class="result-item">
+                        <div class="result-label">Organization:</div>
+                        <div class="result-value">${data.org || 'N/A'}</div>
+                    </div>
+                    <div class="result-item">
+                        <div class="result-label">Timezone:</div>
+                        <div class="result-value">${data.timezone || 'N/A'}</div>
+                    </div>
+                `;
+                
+                // Update map if coordinates are available
+                if (map && data.lat && data.lon) {
+                    const lat = data.lat;
+                    const lng = data.lon;
+                    
+                    if (marker) {
+                        map.removeLayer(marker);
+                    }
+                    
+                    marker = L.marker([lat, lng]).addTo(map)
+                        .bindPopup(`<b>${data.city || 'Unknown'}, ${data.country || 'Unknown'}</b><br>IP: ${data.query}`)
+                        .openPopup();
+                    
+                    map.setView([lat, lng], 10);
+                }
+                
+                showNotification('IP location found successfully', 'success');
+                
+            } catch (error) {
+                console.error('IP lookup error:', error);
+                resultContainer.innerHTML = `
+                    <p style="color: var(--error); text-align: center;">
+                        Failed to fetch IP information: ${error.message}
+                    </p>
+                    <p style="color: var(--text-secondary); text-align: center; margin-top: 1rem;">
+                        Please check:<br>
+                        • The IP address is valid<br>
+                        • Your internet connection is working<br>
+                        • Try again in a few moments
+                    </p>
+                `;
+                showNotification('Failed to fetch IP information', 'error');
+            }
+        }
+
+        // Perform phone lookup
+        function performPhoneLookup() {
+            const countryCode = document.getElementById('country-code').value;
+            const phoneNumber = document.getElementById('phone-input').value.trim();
+            const resultContainer = document.getElementById('phone-result');
+            
+            if (!phoneNumber) {
+                showNotification('Please enter a phone number', 'error');
+                return;
+            }
+            
+            // Show loading state
+            resultContainer.innerHTML = '<p style="color: var(--text-secondary); text-align: center;">Getting phone information...</p>';
+            
+            // Simulate phone lookup
+            setTimeout(() => {
+                const fullNumber = countryCode + phoneNumber;
+                const countryNames = {
+                    '+1': 'United States/Canada',
+                    '+44': 'United Kingdom',
+                    '+91': 'India',
+                    '+86': 'China',
+                    '+81': 'Japan',
+                    '+49': 'Germany',
+                    '+33': 'France',
+                    '+61': 'Australia',
+                    '+55': 'Brazil',
+                    '+7': 'Russia'
+                };
+                
+                const carriers = [
+                    'Verizon', 'AT&T', 'T-Mobile', 'Vodafone', 'Orange',
+                    'Airtel', 'Reliance Jio', 'China Mobile', 'NTT Docomo',
+                    'Deutsche Telekom', 'Bouygues Telecom', 'Telstra'
+                ];
+                
+                const countryName = countryNames[countryCode] || 'Unknown';
+                const carrier = carriers[Math.floor(Math.random() * carriers.length)];
+                const isValid = Math.random() > 0.1;
+                
+                // Update statistics
+                phoneLookups++;
+                phoneCountries.add(countryName);
+                phoneCarriers.add(carrier);
+                
+                document.getElementById('phone-lookups').textContent = phoneLookups;
+                document.getElementById('phone-countries').textContent = phoneCountries.size;
+                document.getElementById('phone-carriers').textContent = phoneCarriers.size;
+                
+                resultContainer.innerHTML = `
+                    <div class="result-item">
+                        <div class="result-label">Number:</div>
+                        <div class="result-value">${fullNumber}</div>
+                    </div>
+                    <div class="result-item">
+                        <div class="result-label">Country:</div>
+                        <div class="result-value">${countryName}</div>
+                    </div>
+                    <div class="result-item">
+                        <div class="result-label">Carrier:</div>
+                        <div class="result-value">${carrier}</div>
+                    </div>
+                    <div class="result-item">
+                        <div class="result-label">Line Type:</div>
+                        <div class="result-value">${Math.random() > 0.5 ? 'Mobile' : 'Landline'}</div>
+                    </div>
+                    <div class="result-item">
+                        <div class="result-label">Validity:</div>
+                        <div class="result-value" style="color: ${isValid ? 'var(--success)' : 'var(--error)'}">
+                            ${isValid ? 'Valid' : 'Invalid'}
+                        </div>
+                    </div>
+                `;
+                
+                showNotification('Phone information retrieved', 'success');
+            }, 1500);
+        }
+
+        // Generate QR code
+        function generateQRCode() {
+            const qrInput = document.getElementById('qr-input').value.trim();
+            const qrCodeDiv = document.getElementById('qr-code');
+            
+            if (!qrInput) {
+                showNotification('Please enter text or URL', 'error');
+                return;
+            }
+            
+            // Clear previous QR code
+            qrCodeDiv.innerHTML = '';
+            
+            // Generate new QR code
+            new QRCode(qrCodeDiv, {
+                text: qrInput,
+                width: 200,
+                height: 200,
+                colorDark: '#000000',
+                colorLight: '#ffffff',
+                correctLevel: QRCode.CorrectLevel.H
+            });
+            
+            // Update statistics
+            qrGenerated++;
+            const isUrl = /^https?:\/\//i.test(qrInput);
+            
+            document.getElementById('qr-generated').textContent = qrGenerated;
+            document.getElementById('qr-last-type').textContent = isUrl ? 'URL' : 'Text';
+            document.getElementById('qr-characters').textContent = qrInput.length;
+            
+            showNotification('QR code generated successfully', 'success');
+        }
+
+        // Get device information
+        function getDeviceInfo() {
+            const deviceInfoGrid = document.getElementById('device-info-grid');
+            
+            // Show loading state
+            deviceInfoGrid.innerHTML = '<div style="grid-column: 1/-1; text-align: center; padding: 2rem;">Getting device information...</div>';
+            
+            // Get device information
+            setTimeout(() => {
+                const deviceInfo = {
+                    'User Agent': navigator.userAgent,
+                    'Platform': navigator.platform,
+                    'Language': navigator.language,
+                    'Cookie Enabled': navigator.cookieEnabled ? 'Yes' : 'No',
+                    'Online Status': navigator.onLine ? 'Online' : 'Offline',
+                    'Screen Resolution': `${screen.width} x ${screen.height}`,
+                    'Color Depth': `${screen.colorDepth} bit`,
+                    'Device Memory': navigator.deviceMemory ? `${navigator.deviceMemory} GB` : 'Unknown',
+                    'Hardware Concurrency': navigator.hardwareConcurrency ? navigator.hardwareConcurrency : 'Unknown',
+                    'Connection Type': navigator.connection ? navigator.connection.effectiveType : 'Unknown',
+                    'Timezone': Intl.DateTimeFormat().resolvedOptions().timeZone,
+                    'Local Time': new Date().toLocaleString(),
+                    'Browser Name': getBrowserName(),
+                    'Browser Version': getBrowserVersion(),
+                    'OS': getOperatingSystem(),
+                    'Device Type': getDeviceType()
+                };
+                
+                let html = '';
+                for (const [key, value] of Object.entries(deviceInfo)) {
+                    html += `
+                        <div class="device-info-card">
+                            <div class="device-info-title">${key}</div>
+                            <div class="device-info-value">${value}</div>
+                        </div>
+                    `;
+                }
+                
+                deviceInfoGrid.innerHTML = html;
+                showNotification('Device information retrieved', 'success');
+            }, 1000);
+        }
+
+        // Helper functions for device info
+        function getBrowserName() {
+            const userAgent = navigator.userAgent;
+            if (userAgent.indexOf('Chrome') > -1) return 'Chrome';
+            if (userAgent.indexOf('Safari') > -1) return 'Safari';
+            if (userAgent.indexOf('Firefox') > -1) return 'Firefox';
+            if (userAgent.indexOf('Edge') > -1) return 'Edge';
+            return 'Unknown';
+        }
+
+        function getBrowserVersion() {
+            const userAgent = navigator.userAgent;
+            const match = userAgent.match(/(Chrome|Firefox|Safari|Edge)\/(\d+)/);
+            return match ? match[2] : 'Unknown';
+        }
+
+        function getOperatingSystem() {
+            const userAgent = navigator.userAgent;
+            if (userAgent.indexOf('Windows') > -1) return 'Windows';
+            if (userAgent.indexOf('Mac') > -1) return 'macOS';
+            if (userAgent.indexOf('Linux') > -1) return 'Linux';
+            if (userAgent.indexOf('Android') > -1) return 'Android';
+            if (userAgent.indexOf('iOS') > -1) return 'iOS';
+            return 'Unknown';
+        }
+
+        function getDeviceType() {
+            const userAgent = navigator.userAgent;
+            if (/mobile/i.test(userAgent)) return 'Mobile';
+            if (/tablet/i.test(userAgent)) return 'Tablet';
+            return 'Desktop';
+        }
+
+        // AI Chat Functions
+        function sendMessage() {
+            const chatInput = document.getElementById('chat-input');
+            const message = chatInput.value.trim();
+            
+            if (!message) return;
+            
+            // Add user message
+            addMessage(message, 'user');
+            chatInput.value = '';
+            chatInput.style.height = 'auto';
+            
+            // Show typing indicator
+            showTypingIndicator();
+            
+            // Simulate AI response
+            setTimeout(() => {
+                hideTypingIndicator();
+                const response = generateAIResponse(message);
+                addMessage(response, 'ai');
+            }, 1000 + Math.random() * 1000);
+        }
+
+        function sendQuickMessage(message) {
+            document.getElementById('chat-input').value = message;
+            sendMessage();
+        }
+
+        function addMessage(text, sender) {
+            const chatMessages = document.getElementById('chat-messages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${sender}`;
+            
+            const textDiv = document.createElement('div');
+            textDiv.textContent = text;
+            messageDiv.appendChild(textDiv);
+            
+            const timeDiv = document.createElement('div');
+            timeDiv.className = 'message-time';
+            timeDiv.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            messageDiv.appendChild(timeDiv);
+            
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function generateAIResponse(message) {
+            const lowerMessage = message.toLowerCase();
+            
+            // Check for specific keywords
+            for (const [key, response] of Object.entries(aiResponses)) {
+                if (lowerMessage.includes(key)) {
+                    return response;
+                }
+            }
+            
+            // Default responses based on message content
+            if (lowerMessage.includes('hello') || lowerMessage.includes('hi')) {
+                return 'Hello! How can I help you today? Feel free to ask about any of our tools.';
+            }
+            if (lowerMessage.includes('thank')) {
+                return "You're welcome! Is there anything else I can help you with?";
+            }
+            if (lowerMessage.includes('bye')) {
+                return 'Goodbye! Feel free to come back anytime you need assistance.';
+            }
+            
+            // Default response
+            return aiResponses.default;
+        }
+
+        function showTypingIndicator() {
+            document.getElementById('typing-indicator').classList.add('active');
+        }
+
+        function hideTypingIndicator() {
+            document.getElementById('typing-indicator').classList.remove('active');
+        }
+
+        function clearChat() {
+            const chatMessages = document.getElementById('chat-messages');
+            chatMessages.innerHTML = `
+                <div class="message ai">
+                    <div>Chat cleared. How can I help you?</div>
+                    <div class="message-time">Just now</div>
+                </div>
+            `;
+        }
+
+        // Notification function
+        function showNotification(message, type) {
+            const notification = document.getElementById('notification');
+            const notificationMessage = document.getElementById('notification-message');
+            
+            notificationMessage.textContent = message;
+            notification.className = 'notification ' + type;
+            notification.classList.add('show');
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
